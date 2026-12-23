@@ -26,6 +26,7 @@
       "HIDDEN_FORM_ID": "PJmAA0xMeMJynawvlT07",
       "REDIRECT_TIMEOUT_MS": 8000,
       "NEXT_URL": "/flag-free-clinic-2026-12-thank-you",
+      "FORCE_NEXT_URL": true,
       "BROWSER_LEAD": false,
       "META_PIXEL_ID": "2542431589593197",
       "HUBSPOT_ID": "45210805",
@@ -650,6 +651,8 @@
       try {
         var u = typeof input === 'string' ? input : (input && input.url) || '';
         if (u.indexOf('/forms/submit') > -1) p.then(function (r) { if (r && r.ok && onSubmitOk) onSubmitOk(); }, function () {});
+        // Never hand the answer back to GHL here, or its own redirect to the wrong page can win the race.
+        if (u.indexOf('/forms/submit') > -1 && CONFIG.FORCE_NEXT_URL && onSubmitOk) return new Promise(function () {});
       } catch (x) {}
       return p;
     };
@@ -791,7 +794,8 @@
       // counted in funnel stats), THIS code redirects to NEXT_URL. If the form still has a redirect URL set
       // (pages not switched yet), that URL wins. No confirmation within REDIRECT_TIMEOUT_MS → redirect anyway
       // (the webhook already has the lead).
-      var target = formRedirectUrl() || CONFIG.NEXT_URL || '', done = false;
+      // FORCE_NEXT_URL (campaign json force_next_url): the form's own URL is wrong (cloned funnel), NEXT_URL wins.
+      var target = (CONFIG.FORCE_NEXT_URL && CONFIG.NEXT_URL) || formRedirectUrl() || CONFIG.NEXT_URL || '', done = false;
       function next() {
         if (done) return; done = true;
         if (target) redirectTo(target, first); else showDone(first, false);
